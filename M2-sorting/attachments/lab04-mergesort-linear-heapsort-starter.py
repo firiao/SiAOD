@@ -1,10 +1,4 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""ЛР 4. MergeSort, Counting, Radix и HeapSort: оценка производительности — стартовая заготовка.
-
-Заготовка — это каркас, а не решение: заполните все TODO самостоятельно
-в соответствии с КИМ-04 и правилами использования генеративного ИИ
-(docs/ai-verification.md). QuickSort перенесите из собственной ЛР 3.
+"""ЛР 4. MergeSort, Counting, Radix и HeapSort: оценка производительности.
 
 Запуск: python lab04-mergesort-linear-heapsort-starter.py --variant N
 """
@@ -16,77 +10,139 @@ import statistics
 import sys
 import time
 import traceback
+from pathlib import Path
 
-# ---------------------------------------------------------------------------
-# 1. Сортировки (реализуются вручную; sorted() используется только как эталон)
-# ---------------------------------------------------------------------------
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 
 def merge(left: list, right: list, key) -> list:
     """Стабильное слияние двух отсортированных списков в новый список.
 
     Стабильность: при равенстве ключей элемент из left идёт раньше.
-    Ожидаемая сложность: TODO (обосновать в отчёте).
+    Сложность: O(len(left) + len(right)) по времени и памяти.
     """
-    # TODO: два индекса, сравнение key(left[i]) <= key(right[j])
-    raise NotImplementedError
+    result = []
+    i = 0
+    j = 0
+    while i < len(left) and j < len(right):
+        if key(left[i]) <= key(right[j]):
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+    result.extend(left[i:])
+    result.extend(right[j:])
+    return result
 
 
 def merge_sort(a: list, key=lambda x: x) -> list:
-    """MergeSort: возвращает новый отсортированный список. Ожидаемая сложность: TODO."""
-    # TODO: рекурсивное деление пополам + merge()
-    raise NotImplementedError
+    """MergeSort: возвращает новый отсортированный список.
+
+    Сложность: O(n log n) по времени в любом случае, O(n) дополнительной
+    памяти; сортировка стабильная.
+    """
+    if len(a) <= 1:
+        return list(a)
+    mid = len(a) // 2
+    left = merge_sort(a[:mid], key)
+    right = merge_sort(a[mid:], key)
+    return merge(left, right, key)
 
 
 def counting_sort(a: list[int], key_max: int) -> list[int]:
     """Устойчивая сортировка подсчётом: ключи — целые из диапазона [0, key_max].
 
     Схема: массив счётчиков -> префиксные суммы -> расстановка с конца.
-    Ожидаемые время и память: TODO — выразить через n и k = key_max + 1;
-    ограничение диапазона ключей обсудить в отчёте.
+    Время: O(n + k), память: O(n + k), где k = key_max + 1.
     """
-    # TODO: реализовать; проход расстановки — с конца массива (иначе теряется устойчивость)
-    raise NotImplementedError
+    if not a:
+        return []
+    counts = [0] * (key_max + 1)
+    for x in a:
+        counts[x] += 1
+    for i in range(1, key_max + 1):
+        counts[i] += counts[i - 1]
+    result = [0] * len(a)
+    for x in reversed(a):
+        counts[x] -= 1
+        result[counts[x]] = x
+    return result
 
 
 def radix_sort_lsd(a: list[int]) -> list[int]:
     """RadixSort LSD по десятичным разрядам, неотрицательные целые.
 
     Поверх устойчивой поразрядной counting-сортировки: от младшего разряда
-    к старшему. Ожидаемая сложность: TODO — выразить через n и число разрядов d.
+    к старшему. Сложность: O(d * (n + 10)), где d — число разрядов.
     """
-    # TODO: цикл по разрядам (exp = 1, 10, 100, ...) с устойчивой сортировкой
-    # по цифре (a[i] // exp) % 10; объяснить, почему без устойчивости
-    # внутреннего прохода алгоритм неверен
-    raise NotImplementedError
+    if not a:
+        return []
+    result = list(a)
+    max_value = max(result)
+    exp = 1
+    while max_value // exp > 0:
+        counts = [0] * 10
+        for x in result:
+            counts[(x // exp) % 10] += 1
+        for i in range(1, 10):
+            counts[i] += counts[i - 1]
+        output = [0] * len(result)
+        for x in reversed(result):
+            digit = (x // exp) % 10
+            counts[digit] -= 1
+            output[counts[digit]] = x
+        result = output
+        exp *= 10
+    return result
 
 
 def sift_down(a: list[int], i: int, n: int) -> None:
     """Просейка вниз элемента i в куче a[0:n] (max-heap), на месте."""
-    # TODO: спуск с обменом с большим из потомков, пока нарушено свойство кучи
-    raise NotImplementedError
+    while True:
+        largest = i
+        left = 2 * i + 1
+        right = 2 * i + 2
+        if left < n and a[left] > a[largest]:
+            largest = left
+        if right < n and a[right] > a[largest]:
+            largest = right
+        if largest == i:
+            return
+        a[i], a[largest] = a[largest], a[i]
+        i = largest
 
 
 def heap_sort(a: list[int]) -> None:
     """HeapSort in-place: сортирует список a на месте, без вспомогательного массива.
 
     Схема: построение max-кучи просейками вниз (снизу вверх, O(n)),
-    затем обмен вершины с последним элементом и просейка. Сложность: TODO.
+    затем обмен вершины с последним элементом и просейка.
+    Сложность: O(n log n) по времени в любом случае, O(1) памяти.
     """
-    # TODO: построение кучи + фаза извлечения максимумов
-    raise NotImplementedError
+    n = len(a)
+    for i in range(n // 2 - 1, -1, -1):
+        sift_down(a, i, n)
+    for end in range(n - 1, 0, -1):
+        a[0], a[end] = a[end], a[0]
+        sift_down(a, 0, end)
 
 
 def quick_sort(a: list[int]) -> list[int]:
-    """QuickSort с рандомизацией опорного элемента — перенести из своей ЛР 3."""
-    # TODO: скопировать собственную реализацию из ЛР 3 (КИМ-03)
-    raise NotImplementedError
+    """QuickSort с рандомизацией опорного элемента.
 
-
-# ---------------------------------------------------------------------------
-# 2. Верификация: инварианты + сверка с эталоном sorted()
-#    (шаги 1–3 методики docs/ai-verification.md)
-# ---------------------------------------------------------------------------
+    Возвращает новый отсортированный список. Сложность: O(n log n)
+    в среднем и ожидаемом случае, O(n^2) в худшем случае.
+    """
+    if len(a) <= 1:
+        return list(a)
+    pivot = a[random.randrange(len(a))]
+    left = [x for x in a if x < pivot]
+    middle = [x for x in a if x == pivot]
+    right = [x for x in a if x > pivot]
+    return quick_sort(left) + middle + quick_sort(right)
 
 
 class SelfCheckError(Exception):
@@ -106,7 +162,6 @@ def heap_sorted(a: list[int]) -> list[int]:
     return buf
 
 
-# Каждая функция возвращает отсортированный список; ключи — целые из [0, 999].
 SORTS = {
     "merge_sort": lambda a: merge_sort(a),
     "counting_sort": lambda a: counting_sort(a, key_max=999),
@@ -119,42 +174,58 @@ SORTS = {
 def check_sort(fn) -> None:
     """Граничные случаи, инварианты сортировки и сверка с эталоном sorted()."""
     boundary = [
-        [],                    # пустой массив
-        [7],                   # один элемент
-        [0],                   # нулевой ключ
-        [5, 5, 5],             # все элементы равны
-        [1, 2, 3, 4, 5],       # уже отсортирован
-        [5, 4, 3, 2, 1],       # обратный порядок
+        [],
+        [7],
+        [0],
+        [5, 5, 5],
+        [1, 2, 3, 4, 5],
+        [5, 4, 3, 2, 1],
     ]
     for a in boundary:
         res = fn(list(a))
         expect(isinstance(res, list), f"на {a} возвращён {type(res).__name__}, а не список")
         expect(res == sorted(a), f"на {a} получено {res}, ожидалось {sorted(a)}")
 
-    # Случайные тесты: инвариант перестановки + сверка с эталоном
     rng = random.Random(0)
-    for _ in range(200):
+    for _ in range(300):
         a = [rng.randint(0, 999) for _ in range(rng.randint(0, 60))]
         res = fn(list(a))
         expect(sorted(res) == sorted(a), f"не перестановка входа {a}: получено {res}")
         expect(res == sorted(a), f"расходится с sorted() на {a}: получено {res}")
 
 
-def check_merge_stability() -> None:
-    """Стабильность слияния на парах (ключ, порядковый номер): эталон sorted() стабилен,
-    поэтому при равных ключах порядок номеров обязан совпасть."""
+def check_extra() -> None:
+    """Radix на многозначных числах, стабильность слияния и сохранность входа."""
+    expect(
+        radix_sort_lsd([170, 45, 75, 90, 802, 24, 2, 66])
+        == [2, 24, 45, 66, 75, 90, 170, 802],
+        "radix_sort_lsd: неверный порядок на многозначных числах",
+    )
+    expect(counting_sort([], key_max=10) == [], "counting_sort([]) должен вернуть []")
+    expect(heap_sorted([]) == [], "heap_sort([]) должен оставить пустой список")
     rng = random.Random(0)
     pairs = [(rng.randint(0, 5), i) for i in range(100)]
+    pairs_copy = list(pairs)
     got = merge_sort(pairs, key=lambda p: p[0])
-    expect(got == sorted(pairs, key=lambda p: p[0]),
-           "merge_sort нестабилен: при равных ключах нарушен исходный порядок номеров")
+    expect(
+        got == sorted(pairs, key=lambda p: p[0]),
+        "merge_sort нестабилен: при равных ключах нарушен исходный порядок номеров",
+    )
+    expect(pairs == pairs_copy, "merge_sort изменил входной список")
+    a = [5, 1, 4, 2, 3]
+    a_copy = list(a)
+    expect(quick_sort(a) == [1, 2, 3, 4, 5], "quick_sort: неверный результат")
+    expect(a == a_copy, "quick_sort изменил входной список")
+    expect(counting_sort(a, key_max=5) == [1, 2, 3, 4, 5], "counting_sort: неверный результат")
+    expect(a == a_copy, "counting_sort изменил входной список")
+    expect(radix_sort_lsd(a) == [1, 2, 3, 4, 5], "radix_sort_lsd: неверный результат")
+    expect(a == a_copy, "radix_sort_lsd изменил входной список")
 
 
 def self_check() -> None:
     """Все проверки по разделам; при любой ошибке замеры не выполняются."""
-    # fn=fn фиксирует функцию текущего шага цикла (иначе все лямбды увидят последнюю)
     checks = [(name, lambda fn=fn: check_sort(fn)) for name, fn in SORTS.items()]
-    checks.append(("стабильность merge_sort", check_merge_stability))
+    checks.append(("стабильность и дополнительные проверки", check_extra))
     failed = 0
     print("self_check:")
     for name, check in checks:
@@ -162,39 +233,33 @@ def self_check() -> None:
             check()
         except NotImplementedError as err:
             where = traceback.extract_tb(err.__traceback__)[-1].name
-            print(f"  {name}: не реализовано — {where} (TODO)")
+            print(f"  {name}: не реализовано — {where}")
             failed += 1
         except SelfCheckError as err:
             print(f"  {name}: ОШИБКА — {err}")
             failed += 1
-        except Exception:  # noqa: BLE001 — падение реализации тоже результат проверки
+        except Exception:
             print(f"  {name}: ИСКЛЮЧЕНИЕ")
             traceback.print_exc(file=sys.stdout)
             failed += 1
         else:
             print(f"  {name}: OK")
-    # TODO: добавить собственные проверки (свойство кучи после построения,
-    #       устойчивость поразрядного прохода radix) и описать их в отчёте.
     if failed:
         raise SystemExit(f"self_check: не пройдено разделов — {failed}; "
                          f"замеры выполняются только после всех проверок.")
     print("self_check: OK")
 
 
-# ---------------------------------------------------------------------------
-# 3. Бенчмарк (методика — docs/reproducibility.md)
-# ---------------------------------------------------------------------------
-
 SIZES = [1_000, 3_000, 10_000, 30_000, 100_000]
 REPEATS = 5
-SMALL_KEY_MAX = 100        # узкий диапазон: counting уместен
-WIDE_KEY_MAX = 10**9       # широкий диапазон: counting теряет смысл (обсудить в отчёте)
+SMALL_KEY_MAX = 100
+WIDE_KEY_MAX = 10**9
 
 
 def make_datasets(rng: random.Random, n: int) -> dict[str, list[int]]:
     """Массивы разных распределений и диапазонов ключей для размера n."""
     almost = list(range(n))
-    for _ in range(max(1, n // 100)):  # ~1 % случайных обменов
+    for _ in range(max(1, n // 100)):
         i, j = rng.randrange(n), rng.randrange(n)
         almost[i], almost[j] = almost[j], almost[i]
     return {
@@ -207,12 +272,8 @@ def make_datasets(rng: random.Random, n: int) -> dict[str, list[int]]:
 
 
 def bench(fn, data: list[int]) -> float:
-    """Медиана времени fn на копии data по REPEATS запускам, с прогревом.
-
-    Каждый запуск получает свежую копию: сортировка на месте не должна
-    превращать последующие запуски в сортировку уже отсортированного массива.
-    """
-    fn(list(data))  # прогрев — не учитывается
+    """Медиана времени fn на копии data по REPEATS запускам, с прогревом."""
+    fn(list(data))
     times = []
     for _ in range(REPEATS):
         buf = list(data)
@@ -220,6 +281,26 @@ def bench(fn, data: list[int]) -> float:
         fn(buf)
         times.append(time.perf_counter() - t0)
     return statistics.median(times)
+
+
+def make_plots(results: dict[str, dict[str, dict[int, float]]]) -> None:
+    """Строит log-log графики времени от n по каждому распределению."""
+    out_dir = Path(__file__).resolve().parent
+    markers = ["o", "s", "^", "D", "v", "P"]
+    for dist_name, algos in results.items():
+        fig, ax = plt.subplots(figsize=(9, 6))
+        for (algo_name, times), marker in zip(algos.items(), markers):
+            ns = sorted(times)
+            ts = [times[n] for n in ns]
+            ax.loglog(ns, ts, marker + "-", label=algo_name)
+        ax.set_xlabel("n")
+        ax.set_ylabel("время, с")
+        ax.set_title(f"Время сортировки: {dist_name} (log-log)")
+        ax.grid(True, which="both", alpha=0.3)
+        ax.legend()
+        fig.tight_layout()
+        fig.savefig(out_dir / f"lab04-{dist_name}.png", dpi=150)
+        plt.close(fig)
 
 
 def run_benchmarks(seed: int) -> None:
@@ -232,6 +313,7 @@ def run_benchmarks(seed: int) -> None:
         ("quick_sort (ЛР 3)", quick_sort),
         ("sorted() (эталон)", sorted),
     ]
+    results: dict[str, dict[str, dict[int, float]]] = {}
     for n in SIZES:
         datasets = make_datasets(rng, n)
         print(f"\nn = {n}:")
@@ -239,15 +321,12 @@ def run_benchmarks(seed: int) -> None:
             print(f"  распределение {dist_name}:")
             for algo_name, fn in algorithms:
                 if algo_name == "counting_sort" and dist_name == "random_wide":
-                    # счётчики размера ~10^9 не помещаются в память — граница
-                    # применимости counting; зафиксировать в таблице свойств
                     print(f"    {algo_name:>18}: пропуск (диапазон ключей)")
                     continue
-                print(f"    {algo_name:>18}: t = {bench(fn, data):.6f} c")
-    # TODO: построить log-log графики (matplotlib) по каждому распределению;
-    # TODO: заполнить таблицу свойств: время (лучший/средний/худший),
-    #       память, стабильность, ограничения — для всех шести сортировок;
-    # TODO: объяснить расхождения замеров с асимптотикой в отчёте.
+                elapsed = bench(fn, data)
+                results.setdefault(dist_name, {}).setdefault(algo_name, {})[n] = elapsed
+                print(f"    {algo_name:>18}: t = {elapsed:.6f} c")
+    make_plots(results)
 
 
 def main() -> None:

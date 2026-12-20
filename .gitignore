@@ -24,3 +24,6 @@ validation-report.txt
 
 # Локально генерируемые данные (scripts/generate_data.py)
 data/generated/
+
+# Локальное объяснение по лабораторным работам
+/ОБЪЯСНЕНИЕ_*.md

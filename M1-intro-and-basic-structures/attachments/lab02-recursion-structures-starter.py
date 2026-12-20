@@ -1,26 +1,6 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""ЛР 2. Рекурсивные функции; динамический массив, стек и дек — стартовая заготовка.
+"""ЛР 2. Рекурсивные функции; динамический массив, стек и дек.
 
-Заготовка — это каркас, а не решение: заполните все TODO самостоятельно
-в соответствии с КИМ-02 и правилами использования генеративного ИИ
-(docs/ai-verification.md). Каркас загрузки данных, самопроверки, замеров
-и построения графиков уже готов — учебная задача в реализации структур
-и в объяснении результатов.
-
-Работа выполняется на данных СВОЕГО варианта. Перед первым запуском их нужно
-сгенерировать (из корня репозитория курса):
-
-    python scripts/generate_data.py --variant N --only ops
-
-Запуск (N — ваш номер варианта):
-
-    python lab02-recursion-structures-starter.py --variant N
-
-Если заготовка скопирована в личный репозиторий и каталог с данными не находится
-автоматически, укажите его явно:
-
-    python lab02-recursion-structures-starter.py --variant N --data ~/data-structures-and-algorithms/data/generated
+Запуск: python lab02-recursion-structures-starter.py --variant N
 """
 from __future__ import annotations
 
@@ -36,53 +16,55 @@ import time
 import traceback
 from pathlib import Path
 
-# ---------------------------------------------------------------------------
-# Параметры эксперимента
-# ---------------------------------------------------------------------------
 
-#: Размеры структуры для замера операций у начала (вставка и удаление).
 FRONT_SIZES = (1_000, 3_000, 10_000, 30_000, 100_000)
 
-#: Операций у начала в одном замере: одна операция слишком быстра для таймера.
+
 FRONT_OPS = 1_000
 
-#: n для таблицы числа вызовов наивной и мемоизированной рекурсии.
+
 FIB_NS = (5, 10, 15, 20, 25, 30)
 
-REPEATS = 5  # повторов на точку (берётся медиана)
+REPEATS = 5
 
-# ---------------------------------------------------------------------------
-# 1. Рекурсивные функции (счётчик вызовов — для сравнения наивной рекурсии
-#    и мемоизации; результаты счётчика включаются в отчёт)
-# ---------------------------------------------------------------------------
 
-CALLS = {"fib_naive": 0, "fib_memo": 0}  # счётчики рекурсивных вызовов
+CALLS = {"fib_naive": 0, "fib_memo": 0}
 
 
 def factorial(n: int) -> int:
-    """Факториал n >= 0 рекурсивно. Ожидаемая сложность: TODO (обосновать в отчёте)."""
-    # TODO: базовое условие + рекурсивный переход
-    raise NotImplementedError
+    """Факториал n >= 0 рекурсивно. Сложность: O(n) времени и O(n) стека."""
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
 
 
 def fib_naive(n: int) -> int:
     """n-е число Фибоначчи наивной рекурсией; увеличивает CALLS["fib_naive"].
 
-    Ожидаемая сложность: TODO (экспоненциальная — показать счётчиком вызовов).
+    Сложность: O(φ^n) вызовов (экспоненциальная), память O(n) стека.
     """
     CALLS["fib_naive"] += 1
-    # TODO: F(0)=0, F(1)=1, далее F(n)=F(n-1)+F(n-2)
-    raise NotImplementedError
+    if n < 2:
+        return n
+    return fib_naive(n - 1) + fib_naive(n - 2)
 
 
 def fib_memo(n: int, memo: dict[int, int] | None = None) -> int:
     """n-е число Фибоначчи с мемоизацией; увеличивает CALLS["fib_memo"].
 
-    Ожидаемая сложность: TODO (линейная — сравнить счётчики в отчёте).
+    Сложность: O(n) вызовов и O(n) памяти под memo.
     """
     CALLS["fib_memo"] += 1
-    # TODO: словарь memo передаётся по рекурсии; повторные подзадачи не пересчитываются
-    raise NotImplementedError
+    if memo is None:
+        memo = {}
+    if n in memo:
+        return memo[n]
+    if n < 2:
+        result = n
+    else:
+        result = fib_memo(n - 1, memo) + fib_memo(n - 2, memo)
+    memo[n] = result
+    return result
 
 
 def hanoi(n: int, src: str = "A", dst: str = "C", aux: str = "B",
@@ -90,18 +72,16 @@ def hanoi(n: int, src: str = "A", dst: str = "C", aux: str = "B",
     """Ханойские башни: перенести n дисков со стержня src на dst, вернуть число перемещений.
 
     Если передан список moves, каждое перемещение верхнего диска дописывается
-    в него парой (откуда, куда). self_check проигрывает эти ходы и проверяет,
-    что больший диск ни разу не кладётся на меньший, все диски оказываются
-    на dst, а число перемещений равно 2**n - 1.
+    в него парой (откуда, куда). Сложность: O(2^n) перемещений, O(n) стека.
     """
-    # TODO: базовое условие n == 0; иначе перенести n-1 на aux, 1 на dst, n-1 на dst
-    # (moves передаётся во все рекурсивные вызовы)
-    raise NotImplementedError
-
-
-# ---------------------------------------------------------------------------
-# 2. Динамический массив с ручным управлением ёмкостью (рост x2)
-# ---------------------------------------------------------------------------
+    if n == 0:
+        return 0
+    count = hanoi(n - 1, src, aux, dst, moves)
+    if moves is not None:
+        moves.append((src, dst))
+    count += 1
+    count += hanoi(n - 1, aux, dst, src, moves)
+    return count
 
 
 class DynamicArray:
@@ -117,8 +97,8 @@ class DynamicArray:
     def __init__(self) -> None:
         self._capacity = self.INITIAL_CAPACITY
         self._size = 0
-        self._buffer: list = [None] * self._capacity  # «сырая» память
-        self.copies = 0  # сколько элементов перенесено при смене буфера (метод учёта)
+        self._buffer: list = [None] * self._capacity
+        self.copies = 0
 
     def __len__(self) -> int:
         return self._size
@@ -129,45 +109,44 @@ class DynamicArray:
 
     def _grow(self) -> None:
         """Увеличить ёмкость в 2 раза и скопировать элементы в новый буфер."""
-        # TODO: выделить новый буфер размера 2 * capacity, перенести _size элементов,
-        # увеличить self.copies на число перенесённых элементов
-        raise NotImplementedError
+        new_capacity = self._capacity * 2
+        new_buffer: list = [None] * new_capacity
+        for i in range(self._size):
+            new_buffer[i] = self._buffer[i]
+        self.copies += self._size
+        self._buffer = new_buffer
+        self._capacity = new_capacity
 
     def append(self, value) -> None:
         """Добавить элемент в конец; при size == capacity сначала вызвать _grow.
 
-        Амортизированная сложность: TODO (обосновать методом учёта в отчёте).
+        Амортизированная сложность: O(1).
         """
-        # TODO: рост при необходимости, запись в ячейку _buffer[_size], инкремент _size
-        raise NotImplementedError
+        if self._size == self._capacity:
+            self._grow()
+        self._buffer[self._size] = value
+        self._size += 1
 
     def pop(self):
-        """Удалить и вернуть последний элемент; для пустого массива — IndexError.
-
-        Сжатие буфера необязательно. Если реализуете его, уменьшайте ёмкость
-        вдвое, когда size опускается до capacity // 4, и не ниже
-        INITIAL_CAPACITY (перенесённые элементы тоже учитываются в copies):
-        сжатие уже при заполнении на ½ даёт Θ(n) на операцию, если чередовать
-        append и pop на границе ёмкости.
-        """
-        # TODO: проверка на пустоту, чтение _buffer[_size - 1], очистка ячейки
-        # (None — чтобы буфер не удерживал объект), декремент _size
-        raise NotImplementedError
+        """Удалить и вернуть последний элемент; для пустого массива — IndexError."""
+        if self._size == 0:
+            raise IndexError("pop из пустого DynamicArray")
+        self._size -= 1
+        value = self._buffer[self._size]
+        self._buffer[self._size] = None
+        return value
 
     def get(self, index: int):
         """Вернуть элемент по индексу 0 <= index < size; иначе IndexError."""
-        # TODO: проверка границ (включая отрицательные индексы) + чтение из буфера
-        raise NotImplementedError
+        if index < 0 or index >= self._size:
+            raise IndexError(f"индекс {index} вне диапазона [0, {self._size})")
+        return self._buffer[index]
 
     def set(self, index: int, value) -> None:
         """Записать элемент по индексу 0 <= index < size; иначе IndexError."""
-        # TODO: проверка границ + запись в буфер
-        raise NotImplementedError
-
-
-# ---------------------------------------------------------------------------
-# 3. Стек и дек на базе собственных структур
-# ---------------------------------------------------------------------------
+        if index < 0 or index >= self._size:
+            raise IndexError(f"индекс {index} вне диапазона [0, {self._size})")
+        self._buffer[index] = value
 
 
 class Stack:
@@ -180,20 +159,18 @@ class Stack:
         return len(self._data)
 
     def push(self, value) -> None:
-        """Положить элемент на вершину. Амортизированная сложность: TODO."""
-        # TODO: делегировать DynamicArray.append
-        raise NotImplementedError
+        """Положить элемент на вершину. Амортизированная сложность: O(1)."""
+        self._data.append(value)
 
     def pop(self):
         """Снять элемент с вершины; для пустого стека — IndexError."""
-        # TODO: делегировать DynamicArray.pop
-        raise NotImplementedError
+        return self._data.pop()
 
     def peek(self):
         """Вернуть вершину без удаления; для пустого стека — IndexError."""
-        # TODO: для пустого стека — IndexError с понятным сообщением,
-        # иначе DynamicArray.get(len - 1)
-        raise NotImplementedError
+        if len(self._data) == 0:
+            raise IndexError("peek из пустого стека")
+        return self._data.get(len(self._data) - 1)
 
 
 class _Node:
@@ -201,7 +178,7 @@ class _Node:
 
     __slots__ = ("value", "prev", "next")
 
-    def __init__(self, value, prev=None, next=None) -> None:  # noqa: A002
+    def __init__(self, value, prev=None, next=None) -> None:
         self.value = value
         self.prev = prev
         self.next = next
@@ -223,31 +200,53 @@ class Deque:
         return self._size
 
     def push_front(self, value) -> None:
-        """Добавить элемент в начало. Сложность: TODO."""
-        # TODO: создать узел, перевязать ссылки head (учесть пустой дек)
-        raise NotImplementedError
+        """Добавить элемент в начало. Сложность: O(1)."""
+        node = _Node(value, prev=None, next=self._head)
+        if self._head is not None:
+            self._head.prev = node
+        else:
+            self._tail = node
+        self._head = node
+        self._size += 1
 
     def push_back(self, value) -> None:
-        """Добавить элемент в конец. Сложность: TODO."""
-        # TODO: симметрично push_front для tail
-        raise NotImplementedError
+        """Добавить элемент в конец. Сложность: O(1)."""
+        node = _Node(value, prev=self._tail, next=None)
+        if self._tail is not None:
+            self._tail.next = node
+        else:
+            self._head = node
+        self._tail = node
+        self._size += 1
 
     def pop_front(self):
         """Извлечь элемент из начала; для пустого дека — IndexError."""
-        # TODO: учесть переход к пустому деку (tail тоже обнуляется)
-        raise NotImplementedError
+        if self._head is None:
+            raise IndexError("pop_front из пустого дека")
+        node = self._head
+        self._head = node.next
+        if self._head is not None:
+            self._head.prev = None
+        else:
+            self._tail = None
+        self._size -= 1
+        return node.value
 
     def pop_back(self):
         """Извлечь элемент из конца; для пустого дека — IndexError."""
-        # TODO: симметрично pop_front (при опустошении обнуляется и head)
-        raise NotImplementedError
+        if self._tail is None:
+            raise IndexError("pop_back из пустого дека")
+        node = self._tail
+        self._tail = node.prev
+        if self._tail is not None:
+            self._tail.next = None
+        else:
+            self._head = None
+        self._size -= 1
+        return node.value
 
 
-# ---------------------------------------------------------------------------
-# 4. Данные варианта: поиск каталога и загрузка
-# ---------------------------------------------------------------------------
-
-Op = tuple[str, int | None]  # операция и её аргумент (None, если аргумента нет)
+Op = tuple[str, int | None]
 
 
 def find_data_dir(explicit: Path | None) -> Path:
@@ -313,11 +312,6 @@ def load_ops(data_dir: Path, kind: str) -> list[Op]:
     return ops
 
 
-# ---------------------------------------------------------------------------
-# 5. Репрезентативные тесты и инварианты (шаги 1–3 методики верификации)
-# ---------------------------------------------------------------------------
-
-
 class SelfCheckError(Exception):
     """Нарушен контракт или инвариант реализации."""
 
@@ -336,9 +330,6 @@ def expect_index_error(call, what: str) -> None:
         return
     raise SelfCheckError(f"{what}: ожидался IndexError")
 
-
-# Операции над структурой — словарь «имя операции из данных -> метод»;
-# ключ "len" нужен для сверки размера. Эталоны — list и collections.deque.
 
 def stack_methods(st: Stack) -> dict:
     return {"push": st.push, "pop": st.pop, "peek": st.peek, "len": st.__len__}
@@ -471,7 +462,7 @@ def check_dynamic_array() -> None:
     expect_index_error(arr.pop, "pop() пустого массива")
 
     ref: list[int] = []
-    for i in range(100):  # проходим границы ёмкости 4, 8, 16, 32, 64
+    for i in range(100):
         arr.append(i * i)
         ref.append(i * i)
         size = len(ref)
@@ -487,12 +478,15 @@ def check_dynamic_array() -> None:
     arr.set(0, -1)
     arr.set(99, -99)
     ref[0], ref[99] = -1, -99
-    expect(arr.get(0) == -1 and arr.get(99) == -99, "set(0, ...) или set(99, ...) не изменил элемент")
+    expect(
+        arr.get(0) == -1 and arr.get(99) == -99,
+        "set(0, ...) или set(99, ...) не изменил элемент",
+    )
     for bad in (100, arr.capacity - 1, arr.capacity, -1, -100):
         expect_index_error(lambda bad=bad: arr.get(bad), f"get({bad}) при size = 100")
         expect_index_error(lambda bad=bad: arr.set(bad, 0), f"set({bad}, 0) при size = 100")
 
-    # pop до пустого, повторный рост и снова pop; сжатие, если есть, — только на ¼
+
     for refill in (70, 0):
         while ref:
             cap_before = arr.capacity
@@ -523,8 +517,8 @@ def check_stack() -> None:
     expect_index_error(st.pop, "pop() пустого стека")
     expect_index_error(st.peek, "peek() пустого стека")
 
-    for start in (0, 100):  # второй проход — после опустошения
-        values = list(range(start, start + 20))  # 20 элементов: границы 4, 8 и 16
+    for start in (0, 100):
+        values = list(range(start, start + 20))
         for k, x in enumerate(values, start=1):
             st.push(x)
             top = st.peek()
@@ -551,8 +545,7 @@ def check_deque() -> None:
     expect_index_error(dq.pop_front, "pop_front() пустого дека")
     expect_index_error(dq.pop_back, "pop_back() пустого дека")
 
-    # Все сочетания концов для одного элемента с повторным наполнением:
-    # забытые head/tail при опустошении проявляются только так.
+
     pushes, pops = ("push_front", "push_back"), ("pop_front", "pop_back")
     for push1 in pushes:
         for pop1 in pops:
@@ -583,6 +576,60 @@ def check_variant_ops(stack_ops: list[Op], deque_ops: list[Op]) -> None:
                            std_deque_methods(collections.deque()), "ops_deque.txt")
 
 
+def check_extra_invariants() -> None:
+    """Дополнительные проверки инвариантов DynamicArray, Stack и Deque."""
+    rng = random.Random(3)
+    arr = DynamicArray()
+    ref: list[int] = []
+    for _ in range(2000):
+        if ref and rng.random() < 0.35:
+            got = arr.pop()
+            expected = ref.pop()
+            expect(got == expected, f"pop: получено {got!r}, ожидалось {expected!r}")
+        else:
+            value = rng.randrange(10_000)
+            arr.append(value)
+            ref.append(value)
+        expect(0 <= len(arr) <= arr.capacity, "нарушен инвариант 0 <= size <= capacity")
+        expect(
+            arr.capacity >= DynamicArray.INITIAL_CAPACITY
+            and arr.capacity & (arr.capacity - 1) == 0,
+            f"ёмкость {arr.capacity} не является степенью двойки >= начальной",
+        )
+        if ref:
+            idx = rng.randrange(len(ref))
+            expect(arr.get(idx) == ref[idx], f"get({idx}) вернул не тот элемент")
+    expect(len(arr) == len(ref), "размер DynamicArray разошёлся с эталоном")
+
+    boundary = DynamicArray()
+    for i in range(65):
+        boundary.append(i)
+    expect(boundary.capacity == 128, f"после 65 append ёмкость {boundary.capacity}, ожидалось 128")
+    expect(boundary.copies == 124, f"после 65 append copies = {boundary.copies}, ожидалось 124")
+    for i in range(64):
+        boundary.pop()
+    expect(len(boundary) == 1 and boundary.get(0) == 0, "после 64 pop остался не тот элемент")
+
+    st = Stack()
+    for i in range(10):
+        st.push(i)
+    expect(st.peek() == 9 and len(st) == 10, "peek изменил стек или вернул не вершину")
+    for i in range(9, -1, -1):
+        expect(st.pop() == i, "нарушен порядок LIFO")
+    expect_index_error(st.pop, "pop опустошённого стека после дополнительной проверки")
+
+    dq = Deque()
+    values = list(range(50))
+    for x in values:
+        dq.push_back(x)
+    for x in values[:25]:
+        expect(dq.pop_front() == x, "pop_front вернул не тот элемент")
+    for x in reversed(values[25:]):
+        expect(dq.pop_back() == x, "pop_back вернул не тот элемент")
+    expect(len(dq) == 0, "дек не опустошён")
+    expect_index_error(dq.pop_front, "pop_front пустого дека после дополнительной проверки")
+
+
 def self_check(stack_ops: list[Op], deque_ops: list[Op]) -> None:
     """Все проверки по разделам; при любой ошибке замеры не выполняются."""
     checks = (
@@ -591,6 +638,7 @@ def self_check(stack_ops: list[Op], deque_ops: list[Op]) -> None:
         ("Stack", check_stack),
         ("Deque", check_deque),
         ("операции варианта", lambda: check_variant_ops(stack_ops, deque_ops)),
+        ("дополнительные инварианты", check_extra_invariants),
     )
     failed = 0
     print("self_check:")
@@ -599,32 +647,27 @@ def self_check(stack_ops: list[Op], deque_ops: list[Op]) -> None:
             check()
         except NotImplementedError as err:
             where = traceback.extract_tb(err.__traceback__)[-1].name
-            print(f"  {name}: не реализовано — {where} (TODO)")
+            print(f"  {name}: не реализовано — {where}")
             failed += 1
         except SelfCheckError as err:
             print(f"  {name}: ОШИБКА — {err}")
             failed += 1
-        except Exception:  # noqa: BLE001 — падение реализации тоже результат проверки
+        except Exception:
             print(f"  {name}: ИСКЛЮЧЕНИЕ")
             traceback.print_exc(file=sys.stdout)
             failed += 1
         else:
             print(f"  {name}: OK")
-    # TODO: добавить собственные проверки инвариантов и описать их в отчёте.
+
     if failed:
         raise SystemExit(f"self_check: не пройдено разделов — {failed}; "
                          f"замеры выполняются только после всех проверок.")
     print("self_check: OK")
 
 
-# ---------------------------------------------------------------------------
-# 6. Замеры (методика — docs/reproducibility.md)
-# ---------------------------------------------------------------------------
-
-
 def bench(call) -> float:
     """Медиана времени выполнения call() по REPEATS запускам, с прогревом."""
-    call()  # прогрев — не учитывается
+    call()
     times = []
     for _ in range(REPEATS):
         t0 = time.perf_counter()
@@ -678,8 +721,6 @@ def filled_structure(kind: str, n: int):
     return dq
 
 
-#: Операции у начала: подпись, тип структуры и пара методов (добавить, удалить).
-#: Второй метод работает на другом конце и держит размер равным n.
 FRONT_CASES = {
     "insert": (
         ("list.insert(0, x) + pop()", "list", lambda a: (functools.partial(a.insert, 0), a.pop)),
@@ -707,7 +748,7 @@ def run_benchmarks(append_sizes: list[int], stack_ops: list[Op],
         fib_memo(n)
         print(f"  n={n:>2}  F(n)={value:>6}  fib_naive: {CALLS['fib_naive']:>7} вызовов"
               f"  fib_memo: {CALLS['fib_memo']:>2} вызовов")
-    # TODO: вывести в отчёте формулы числа вызовов обеих функций и сверить с таблицей.
+
 
     print("\nСерии append на размерах варианта:")
     results["append"] = []
@@ -716,12 +757,11 @@ def run_benchmarks(append_sizes: list[int], stack_ops: list[Op],
         t_list = bench(lambda: appends([].append, n)) / n
         arr = DynamicArray()
         appends(arr.append, n)
-        cost = (n + arr.copies) / n  # записи и копирования на одну операцию
+        cost = (n + arr.copies) / n
         results["append"].append((n, t_own, t_list, cost))
         print(f"  n={n:>7}  t/n: DynamicArray {t_own:.2e} c, list {t_list:.2e} c"
               f"  копирований {arr.copies:>7}  (n + копирования)/n = {cost:.3f}")
-    # TODO: объяснить методом учёта, почему (n + копирования)/n < 3 и почему
-    # у соседних размеров 2**k и 2**k + 1 эта величина различается почти на 1.
+
 
     for key, title in FRONT_TITLES.items():
         print(f"\n{title}: время одной операции при размере n = "
@@ -748,21 +788,16 @@ def run_benchmarks(append_sizes: list[int], stack_ops: list[Op],
         t_ref = bench(lambda: replay(ops, make_ref())) / len(ops)
         print(f"  {name}: {own_label} {t_own:.2e} c, {ref_label} {t_ref:.2e} c"
               f" — в {t_own / t_ref:.1f} раза медленнее")
-    # TODO: объяснить, откуда постоянный множитель между своими и стандартными
-    # структурами, если асимптотика операций одинакова.
+
+
     return results
-
-
-# ---------------------------------------------------------------------------
-# 7. Графики
-# ---------------------------------------------------------------------------
 
 
 def plot_results(results: dict, out_dir: Path) -> None:
     """Два графика: серии append варианта и операции у начала (log-log)."""
     try:
         import matplotlib
-        matplotlib.use("Agg")  # сохранение в файл без графической оболочки
+        matplotlib.use("Agg")
         import matplotlib.pyplot as plt
     except ImportError:
         print("\nmatplotlib не установлен — графики пропущены "
@@ -810,11 +845,6 @@ def plot_results(results: dict, out_dir: Path) -> None:
     fig2.savefig(front_path, dpi=150)
 
     print(f"\nГрафики сохранены:\n  {append_path}\n  {front_path}")
-    # TODO: в отчёте объяснить, почему у list.insert(0, x) и list.pop(0) наклон
-    # около 1, а у операций на концах deque и своего Deque — около 0.
-
-
-# ---------------------------------------------------------------------------
 
 
 def main() -> None:
